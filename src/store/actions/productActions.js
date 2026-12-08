@@ -42,7 +42,7 @@ export const fetchProducts = (category) => async (dispatch, getState) => {
   if (category) params.category = category;
   if (filter) params.filter = filter;
   if (sort) params.sort = sort;
-  if (limit !== DEFAULT_LIMIT) params.limit = limit;
+  if (limit !== DEFAULT_LIMIT || offset > 0) params.limit = limit;
   if (offset > 0) params.offset = offset;
 
   dispatch(setFetchState(fetchStates.FETCHING));

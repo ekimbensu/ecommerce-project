@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { ChevronRight, LayoutGrid, List, Loader2 } from "lucide-react";
 import ProductCard from "../components/ProductCard";
+import Pagination from "../components/Pagination";
 import { categoryPath, genderLabel, topCategories } from "../utils/categoryHelpers";
-import { fetchProducts, fetchStates, setFilter, setSort } from "../store/actions/productActions";
+import { fetchProducts, fetchStates, setFilter, setOffset, setSort } from "../store/actions/productActions";
 
 const colors = ["bg-[#23A6F0]", "bg-[#23856D]", "bg-[#E77C40]", "bg-[#252B42]"];
 
@@ -18,28 +19,57 @@ const sortOptions = [
 export default function ShopPage() {
   const dispatch = useDispatch();
   const { categoryId } = useParams();
-  const { categories, productList, total, fetchState, sort, filter } = useSelector((state) => state.product);
+  const { categories, productList, total, fetchState, sort, filter, limit, offset } = useSelector((state) => state.product);
   const [sortValue, setSortValue] = useState(sort);
   const [filterText, setFilterText] = useState(filter);
+  const previousCategory = useRef(categoryId);
+  const listTop = useRef(null);
 
   useEffect(() => {
+    if (previousCategory.current !== categoryId) {
+      previousCategory.current = categoryId;
+      if (offset !== 0) {
+        dispatch(setOffset(0));
+        return;
+      }
+    }
     dispatch(fetchProducts(categoryId));
-  }, [dispatch, categoryId, sort, filter]);
+  }, [dispatch, categoryId, sort, filter, offset]);
+
+  useEffect(() => {
+    return () => {
+      dispatch(setOffset(0));
+    };
+  }, [dispatch]);
 
   const applyFilters = (event) => {
     event.preventDefault();
     dispatch(setSort(sortValue));
     dispatch(setFilter(filterText.trim()));
+    dispatch(setOffset(0));
+  };
+
+  const goToPage = (page) => {
+    dispatch(setOffset((page - 1) * limit));
+    if (listTop.current) listTop.current.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   const category = categoryId ? categories.find((item) => String(item.id) === categoryId) : null;
   const top = topCategories(categories);
   const isLoading = fetchState === fetchStates.NOT_FETCHED || fetchState === fetchStates.FETCHING;
   const isFailed = fetchState === fetchStates.FAILED;
+  const currentPage = Math.floor(offset / limit) + 1;
+  const totalPages = Math.max(1, Math.ceil(total / limit));
 
   const departmentOf = (product) => {
     const item = categories.find((entry) => entry.id === product.category_id);
     return item ? `${genderLabel(item.gender)} ${item.title}` : "Bandage";
+  };
+
+  const resultText = () => {
+    if (isLoading) return "Loading products...";
+    if (total === 0) return "No results";
+    return `Showing ${offset + 1}-${offset + productList.length} of ${total} results`;
   };
 
   return (
@@ -87,11 +117,9 @@ export default function ShopPage() {
         </div>
       </section>
 
-      <section className="w-full bg-white px-4 md:px-8 py-6">
+      <section ref={listTop} className="w-full bg-white px-4 md:px-8 py-6">
         <div className="max-w-[1050px] mx-auto flex flex-col md:flex-row items-center md:justify-between gap-6">
-          <p className="font-montserrat font-bold text-sm leading-6 tracking-[0.2px] text-[#737373]">
-            {isLoading ? "Loading products..." : `Showing ${productList.length} of ${total} results`}
-          </p>
+          <p className="font-montserrat font-bold text-sm leading-6 tracking-[0.2px] text-[#737373]">{resultText()}</p>
           <div className="flex items-center gap-[15px]">
             <span className="font-montserrat font-bold text-sm leading-6 tracking-[0.2px] text-[#737373]">Views:</span>
             <button className="flex items-center justify-center w-[46px] h-[46px] border border-[#ECECEC] rounded-[5px]">
@@ -171,13 +199,7 @@ export default function ShopPage() {
                 ))}
               </div>
 
-              <div className="flex border border-[#BDBDBD] rounded-md overflow-hidden font-montserrat font-bold text-sm leading-6 tracking-[0.2px] divide-x divide-[#E8E8E8]">
-                <button className="px-6 py-6 bg-[#F3F3F3] text-[#BDBDBD]">First</button>
-                <button className="px-5 py-6 text-[#23A6F0]">1</button>
-                <button className="px-5 py-6 bg-[#23A6F0] text-white">2</button>
-                <button className="px-5 py-6 text-[#23A6F0]">3</button>
-                <button className="px-6 py-6 text-[#23A6F0]">Next</button>
-              </div>
+              <Pagination currentPage={currentPage} totalPages={totalPages} onPageChange={goToPage} />
             </>
           )}
         </div>
