@@ -1,3 +1,5 @@
+import api from "../../api/axiosInstance";
+
 export const SET_CART = "SET_CART";
 export const SET_PAYMENT = "SET_PAYMENT";
 export const SET_ADDRESS = "SET_ADDRESS";
@@ -51,4 +53,13 @@ export const toggleChecked = (productId) => (dispatch, getState) => {
 export const toggleAllChecked = (checked) => (dispatch, getState) => {
   const { cart } = getState().shoppingCart;
   dispatch(setCart(cart.map((item) => ({ ...item, checked }))));
+};
+
+export const createOrder = (payload) => async (dispatch, getState) => {
+  const res = await api.post("/order", payload);
+  const { cart } = getState().shoppingCart;
+  dispatch(setCart(cart.filter((item) => !item.checked)));
+  dispatch(setPayment({}));
+  dispatch(setAddress({}));
+  return res.data;
 };

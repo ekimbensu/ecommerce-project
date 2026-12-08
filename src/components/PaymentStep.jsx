@@ -217,7 +217,7 @@ export default function PaymentStep() {
   const options = installmentOptions(grandTotal);
 
   useEffect(() => {
-    if (!selectedCard || isExpired(selectedCard.expire_month, selectedCard.expire_year)) {
+    if (!selectedCard || grandTotal <= 0 || isExpired(selectedCard.expire_month, selectedCard.expire_year)) {
       dispatch(setPayment({}));
       return;
     }

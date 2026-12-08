@@ -3,13 +3,15 @@ import { Link } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { useForm } from "react-hook-form";
 import { toast } from "react-toastify";
-import { ChevronRight, Loader2, Plus, Trash2 } from "lucide-react";
+import { Check, ChevronRight, Loader2, Plus, Trash2 } from "lucide-react";
 import OrderSummary from "../components/OrderSummary";
 import PaymentStep from "../components/PaymentStep";
 import { addAddress, deleteAddress, fetchAddressList, updateAddress } from "../store/actions/clientActions";
-import { setAddress } from "../store/actions/shoppingCartActions";
+import { createOrder, setAddress } from "../store/actions/shoppingCartActions";
 import { cities, findCity } from "../utils/cities";
-import { calculateSummary } from "../utils/cartHelpers";
+import { calculateSummary, formatPrice } from "../utils/cartHelpers";
+import { digitsOnly } from "../utils/cardHelpers";
+import { buildOrderPayload } from "../utils/orderHelpers";
 
 const inputClass = "w-full h-[48px] bg-[#F9F9F9] border border-[#DDDDDD] rounded-[5px] px-[16px] font-montserrat text-sm text-[#252B42]";
 const labelClass = "font-montserrat font-bold text-sm leading-6 tracking-[0.2px] text-[#252B42]";
@@ -213,6 +215,9 @@ export default function OrderPage() {
 
   const [step, setStep] = useState(1);
   const [accepted, setAccepted] = useState(false);
+  const [cvv, setCvv] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [completedOrder, setCompletedOrder] = useState(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [formMode, setFormMode] = useState(null);
@@ -243,6 +248,12 @@ export default function OrderPage() {
     if (!addressList.some((item) => item.id === shippingId)) setShippingId(addressList[0].id);
     if (!addressList.some((item) => item.id === receiptId)) setReceiptId(addressList[0].id);
   }, [addressList]);
+
+  const paymentCardId = payment && payment.card ? payment.card.id : null;
+
+  useEffect(() => {
+    setCvv("");
+  }, [paymentCardId]);
 
   const handleSaved = (address) => {
     setFormMode(null);
@@ -280,11 +291,101 @@ export default function OrderPage() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const payReady = accepted && Boolean(payment && payment.card && payment.installment);
+  const cvvValid = /^\d{3,4}$/.test(cvv);
+  const payReady =
+    accepted &&
+    cvvValid &&
+    selectedCount > 0 &&
+    !submitting &&
+    Boolean(payment && payment.card && payment.installment) &&
+    Boolean(savedAddress && savedAddress.shipping);
 
-  const handlePay = () => {
-    toast.info("Order creation will be added in the next task.");
+  const handlePay = async () => {
+    if (!payReady) return;
+    setSubmitting(true);
+
+    const summary = calculateSummary(cart);
+    const payload = buildOrderPayload({
+      address: savedAddress.shipping,
+      card: payment.card,
+      cvv,
+      cart,
+      price: summary.grandTotal,
+    });
+
+    try {
+      const data = await dispatch(createOrder(payload));
+      setCompletedOrder({
+        orderId: data && (data.id || (data[0] && data[0].id) || (data.order && data.order.id)) || null,
+        itemCount: summary.selectedCount,
+        total: summary.grandTotal,
+        addressTitle: savedAddress.shipping.title,
+        city: `${savedAddress.shipping.district} / ${savedAddress.shipping.city}`,
+      });
+      setCvv("");
+      setAccepted(false);
+      toast.success("Your order has been created!");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Order could not be created. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
   };
+
+  if (completedOrder) {
+    return (
+      <main className="flex flex-col">
+        <section className="w-full bg-[#FAFAFA] px-4 md:px-8 py-16">
+          <div className="max-w-[640px] mx-auto bg-white border border-[#ECECEC] rounded-[5px] p-8 md:p-12 flex flex-col items-center gap-6 text-center">
+            <div className="flex items-center justify-center w-[72px] h-[72px] rounded-full bg-[#23856D]">
+              <Check size={40} className="text-white" />
+            </div>
+            <h2 className="font-montserrat font-bold text-[40px] leading-[50px] tracking-[0.2px] text-[#252B42]">Congratulations!</h2>
+            <p className="font-montserrat text-base leading-7 text-[#737373]">
+              Your order has been placed successfully. Thank you for shopping with Bandage.
+            </p>
+
+            <div className="w-full flex flex-col gap-3 bg-[#F9F9F9] border border-[#ECECEC] rounded-[5px] p-5 font-montserrat text-sm text-[#737373]">
+              {completedOrder.orderId && (
+                <div className="flex items-center justify-between gap-4">
+                  <span>Order No</span>
+                  <span className="font-bold text-[#252B42]">#{completedOrder.orderId}</span>
+                </div>
+              )}
+              <div className="flex items-center justify-between gap-4">
+                <span>Items</span>
+                <span className="font-bold text-[#252B42]">{completedOrder.itemCount}</span>
+              </div>
+              <div className="flex items-center justify-between gap-4">
+                <span>Delivery</span>
+                <span className="font-bold text-[#252B42]">{completedOrder.addressTitle}, {completedOrder.city}</span>
+              </div>
+              <div className="flex items-center justify-between gap-4 pt-3 border-t border-[#ECECEC]">
+                <span className="font-bold text-[#252B42]">Total</span>
+                <span className="font-bold text-xl text-[#23856D]">{formatPrice(completedOrder.total)}</span>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <Link
+                to="/shop"
+                className="h-[50px] flex items-center px-8 bg-[#23A6F0] text-white rounded-[5px] font-montserrat font-bold text-sm tracking-[0.2px]"
+              >
+                Continue Shopping
+              </Link>
+              <Link
+                to="/"
+                className="h-[50px] flex items-center px-8 border border-[#23A6F0] text-[#23A6F0] rounded-[5px] font-montserrat font-bold text-sm tracking-[0.2px]"
+              >
+                Back to Home
+              </Link>
+            </div>
+          </div>
+        </section>
+      </main>
+    );
+  }
 
   const continueButton = (
     <button
@@ -304,8 +405,9 @@ export default function OrderPage() {
       onClick={handlePay}
       className="w-full h-[56px] flex items-center justify-center gap-2 bg-[#23A6F0] text-white rounded-[5px] font-montserrat font-bold text-base tracking-[0.2px] disabled:bg-[#9CA3AF] disabled:cursor-not-allowed"
     >
-      Pay
-      <ChevronRight size={20} />
+      {submitting ? <Loader2 size={20} className="animate-spin" /> : null}
+      {submitting ? "Processing" : "Pay"}
+      {!submitting && <ChevronRight size={20} />}
     </button>
   );
 
@@ -449,6 +551,25 @@ export default function OrderPage() {
           <aside className="w-full lg:w-[320px] shrink-0 flex flex-col gap-4 lg:sticky lg:top-6">
             {step === 1 && continueButton}
             {step === 2 && payButton}
+            {step === 2 && (
+              <div className="bg-white border border-[#ECECEC] rounded-[5px] p-4 flex flex-col gap-2">
+                <label htmlFor="cvv-pay" className="font-montserrat font-bold text-sm text-[#252B42]">Card CVV</label>
+                <input
+                  id="cvv-pay"
+                  type="password"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  maxLength={4}
+                  placeholder="CVV"
+                  value={cvv}
+                  onChange={(event) => setCvv(digitsOnly(event.target.value))}
+                  className={inputClass}
+                />
+                <p className="font-montserrat text-xs leading-4 text-[#737373]">
+                  Enter the security code of the selected card. It is only used for this order and is never saved.
+                </p>
+              </div>
+            )}
             {step === 2 && (
               <label className="flex items-start gap-3 bg-white border border-[#ECECEC] rounded-[5px] p-4 cursor-pointer font-montserrat text-xs leading-5 text-[#737373]">
                 <input
