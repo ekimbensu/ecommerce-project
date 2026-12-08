@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link, useHistory, useParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
+import { toast } from "react-toastify";
 import { ArrowLeft, ChevronLeft, ChevronRight, Eye, Heart, Loader2, ShoppingCart, Star } from "lucide-react";
 import ProductCard from "../components/ProductCard";
 import { fetchProduct, fetchStates } from "../store/actions/productActions";
+import { addToCart } from "../store/actions/shoppingCartActions";
 import { categoryPath, genderLabel, productPath } from "../utils/categoryHelpers";
 
 const colors = ["bg-[#23A6F0]", "bg-[#23856D]", "bg-[#E77C40]", "bg-[#252B42]"];
@@ -26,6 +28,11 @@ export default function ProductDetailPage() {
   const goBack = () => {
     if (history.length > 1) history.goBack();
     else history.push("/shop");
+  };
+
+  const handleAddToCart = () => {
+    dispatch(addToCart(product));
+    toast.success("Product added to cart");
   };
 
   const ready = Boolean(product) && String(product.id) === String(productId);
@@ -188,13 +195,20 @@ export default function ProductDetailPage() {
                   ))}
                 </div>
                 <div className="flex flex-wrap items-center gap-[10px] pt-[40px]">
-                  <button className="bg-[#23A6F0] text-white rounded-[5px] px-5 py-[10px] font-montserrat font-bold text-sm leading-6 tracking-[0.2px]">
+                  <button
+                    onClick={handleAddToCart}
+                    className="bg-[#23A6F0] text-white rounded-[5px] px-5 py-[10px] font-montserrat font-bold text-sm leading-6 tracking-[0.2px] cursor-pointer"
+                  >
                     Select Options
                   </button>
                   <button className="flex items-center justify-center w-10 h-10 rounded-full border border-[#E8E8E8] bg-white">
                     <Heart size={18} className="text-[#252B42]" />
                   </button>
-                  <button className="flex items-center justify-center w-10 h-10 rounded-full border border-[#E8E8E8] bg-white">
+                  <button
+                    onClick={handleAddToCart}
+                    title="Add to cart"
+                    className="flex items-center justify-center w-10 h-10 rounded-full border border-[#E8E8E8] bg-white cursor-pointer"
+                  >
                     <ShoppingCart size={18} className="text-[#252B42]" />
                   </button>
                   <button className="flex items-center justify-center w-10 h-10 rounded-full border border-[#E8E8E8] bg-white">

@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useSelector } from "react-redux";
 import { Link } from "react-router-dom";
-import { User, Search, ShoppingCart, Heart, Menu, X, Phone, Mail, ChevronDown } from "lucide-react";
+import { User, Search, Heart, Menu, X, Phone, Mail, ChevronDown } from "lucide-react";
 import Gravatar from "../components/Gravatar";
+import CartDropdown from "../components/CartDropdown";
 import { categoryPath } from "../utils/categoryHelpers";
 import instagramIcon from "../icons/instagram.svg";
 import facebookIcon from "../icons/facebook.svg";
@@ -101,10 +102,7 @@ function Header() {
             </div>
           )}
           <Search size={18} />
-          <div className="flex items-center gap-1">
-            <ShoppingCart size={18} />
-            <span className="font-montserrat text-sm">1</span>
-          </div>
+          <CartDropdown />
           <div className="hidden md:flex items-center gap-1">
             <Heart size={18} />
             <span className="font-montserrat text-sm">1</span>
