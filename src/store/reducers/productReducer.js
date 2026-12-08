@@ -1,6 +1,7 @@
 import {
   SET_CATEGORIES,
   SET_PRODUCT_LIST,
+  SET_PRODUCT,
   SET_TOTAL,
   SET_FETCH_STATE,
   SET_LIMIT,
@@ -14,6 +15,7 @@ import {
 const initialState = {
   categories: [],
   productList: [],
+  product: {},
   total: 0,
   limit: DEFAULT_LIMIT,
   offset: 0,
@@ -28,6 +30,8 @@ export default function productReducer(state = initialState, action) {
       return { ...state, categories: action.payload };
     case SET_PRODUCT_LIST:
       return { ...state, productList: action.payload };
+    case SET_PRODUCT:
+      return { ...state, product: action.payload };
     case SET_TOTAL:
       return { ...state, total: action.payload };
     case SET_FETCH_STATE:

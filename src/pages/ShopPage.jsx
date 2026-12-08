@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useHistory, useParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { ChevronRight, LayoutGrid, List, Loader2 } from "lucide-react";
 import ProductCard from "../components/ProductCard";
 import Pagination from "../components/Pagination";
-import { categoryPath, genderLabel, topCategories } from "../utils/categoryHelpers";
+import { categoryPath, genderLabel, productPath, topCategories } from "../utils/categoryHelpers";
 import { fetchProducts, fetchStates, setFilter, setOffset, setSort } from "../store/actions/productActions";
 
 const colors = ["bg-[#23A6F0]", "bg-[#23856D]", "bg-[#E77C40]", "bg-[#252B42]"];
@@ -18,12 +18,17 @@ const sortOptions = [
 
 export default function ShopPage() {
   const dispatch = useDispatch();
+  const history = useHistory();
   const { categoryId } = useParams();
   const { categories, productList, total, fetchState, sort, filter, limit, offset } = useSelector((state) => state.product);
   const [sortValue, setSortValue] = useState(sort);
   const [filterText, setFilterText] = useState(filter);
   const previousCategory = useRef(categoryId);
   const listTop = useRef(null);
+
+  useEffect(() => {
+    if (history.action !== "POP") dispatch(setOffset(0));
+  }, []);
 
   useEffect(() => {
     if (previousCategory.current !== categoryId) {
@@ -35,12 +40,6 @@ export default function ShopPage() {
     }
     dispatch(fetchProducts(categoryId));
   }, [dispatch, categoryId, sort, filter, offset]);
-
-  useEffect(() => {
-    return () => {
-      dispatch(setOffset(0));
-    };
-  }, [dispatch]);
 
   const applyFilters = (event) => {
     event.preventDefault();
@@ -188,6 +187,7 @@ export default function ShopPage() {
                   <ProductCard
                     key={product.id}
                     id={String(product.id)}
+                    to={productPath(product, categories)}
                     image={product.images && product.images[0] ? product.images[0].url : ""}
                     title={product.name}
                     department={departmentOf(product)}

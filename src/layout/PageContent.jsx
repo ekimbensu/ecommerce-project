@@ -17,6 +17,9 @@ export default function PageContent() {
       <Route exact path="/shop">
         <ShopPage />
       </Route>
+      <Route path="/shop/:gender/:categoryName/:categoryId/:productNameSlug/:productId">
+        <ProductDetailPage />
+      </Route>
       <Route path="/shop/:gender/:categoryName/:categoryId">
         <ShopPage />
       </Route>
