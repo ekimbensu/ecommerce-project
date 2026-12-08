@@ -8,6 +8,8 @@ import AboutPage from "../pages/AboutPage";
 import SignUpPage from "../pages/SignUpPage";
 import LoginPage from "../pages/LoginPage";
 import CartPage from "../pages/CartPage";
+import OrderPage from "../pages/OrderPage";
+import ProtectedRoute from "../components/ProtectedRoute";
 
 export default function PageContent() {
   return (
@@ -30,6 +32,9 @@ export default function PageContent() {
       <Route path="/cart">
         <CartPage />
       </Route>
+      <ProtectedRoute path="/order">
+        <OrderPage />
+      </ProtectedRoute>
       <Route path="/contact">
         <ContactPage />
       </Route>

@@ -1,6 +1,7 @@
-import { Link } from "react-router-dom";
+import { Link, useHistory } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { ChevronRight, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
+import OrderSummary from "../components/OrderSummary";
 import {
   decreaseCount,
   increaseCount,
@@ -9,30 +10,18 @@ import {
   toggleChecked,
 } from "../store/actions/shoppingCartActions";
 import { genderLabel, productPath } from "../utils/categoryHelpers";
-
-const SHIPPING_FEE = 29.99;
-const FREE_SHIPPING_THRESHOLD = 150;
-
-const formatPrice = (value) =>
-  `$${Number(value).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-
-const round = (value) => Math.round(value * 100) / 100;
+import { calculateSummary, formatPrice } from "../utils/cartHelpers";
 
 const rowGrid = "md:grid md:grid-cols-[32px_1fr_140px_120px_40px] md:items-center md:gap-4";
 
 export default function CartPage() {
   const dispatch = useDispatch();
+  const history = useHistory();
   const cart = useSelector((state) => state.shoppingCart.cart);
   const categories = useSelector((state) => state.product.categories);
 
   const itemCount = cart.reduce((sum, item) => sum + item.count, 0);
-  const selected = cart.filter((item) => item.checked);
-  const selectedCount = selected.reduce((sum, item) => sum + item.count, 0);
-  const productsTotal = round(selected.reduce((sum, item) => sum + item.count * item.product.price, 0));
-  const shipping = selectedCount > 0 ? SHIPPING_FEE : 0;
-  const discount = selectedCount > 0 && productsTotal >= FREE_SHIPPING_THRESHOLD ? shipping : 0;
-  const grandTotal = round(productsTotal + shipping - discount);
-  const missingForFreeShipping = round(FREE_SHIPPING_THRESHOLD - productsTotal);
+  const { selectedCount, productsTotal } = calculateSummary(cart);
   const allChecked = cart.length > 0 && cart.every((item) => item.checked);
 
   const departmentOf = (product) => {
@@ -44,6 +33,7 @@ export default function CartPage() {
     <button
       type="button"
       disabled={selectedCount === 0}
+      onClick={() => history.push("/order")}
       className="w-full h-[56px] flex items-center justify-center gap-2 bg-[#23A6F0] text-white rounded-[5px] font-montserrat font-bold text-base tracking-[0.2px] disabled:opacity-50 disabled:cursor-not-allowed"
     >
       Create Order
@@ -165,39 +155,7 @@ export default function CartPage() {
 
               <aside className="w-full lg:w-[320px] shrink-0 flex flex-col gap-4 lg:sticky lg:top-6">
                 {createOrderButton}
-
-                <div className="bg-white border border-[#ECECEC] rounded-[5px] p-6 flex flex-col gap-4">
-                  <h4 className="font-montserrat font-bold text-xl leading-8 text-[#252B42]">Order Summary</h4>
-
-                  <div className="flex flex-col gap-3 font-montserrat text-sm leading-5 text-[#737373]">
-                    <div className="flex items-center justify-between gap-4">
-                      <span>Products Total</span>
-                      <span className="font-bold text-[#252B42]">{formatPrice(productsTotal)}</span>
-                    </div>
-                    <div className="flex items-center justify-between gap-4">
-                      <span>Shipping</span>
-                      <span className="font-bold text-[#252B42]">{formatPrice(shipping)}</span>
-                    </div>
-                    {discount > 0 && (
-                      <div className="flex items-center justify-between gap-4">
-                        <span>Free shipping over {formatPrice(FREE_SHIPPING_THRESHOLD)} (paid by seller)</span>
-                        <span className="font-bold text-[#23856D] whitespace-nowrap">-{formatPrice(discount)}</span>
-                      </div>
-                    )}
-                  </div>
-
-                  {selectedCount > 0 && productsTotal < FREE_SHIPPING_THRESHOLD && (
-                    <p className="font-montserrat text-xs leading-5 text-[#23A6F0]">
-                      Add {formatPrice(missingForFreeShipping)} more to get free shipping.
-                    </p>
-                  )}
-
-                  <div className="flex items-center justify-between gap-4 pt-4 border-t border-[#ECECEC]">
-                    <span className="font-montserrat font-bold text-base text-[#252B42]">Grand Total</span>
-                    <span className="font-montserrat font-bold text-xl text-[#23856D]">{formatPrice(grandTotal)}</span>
-                  </div>
-                </div>
-
+                <OrderSummary />
                 {createOrderButton}
               </aside>
             </div>
