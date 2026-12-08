@@ -16,3 +16,39 @@ export const addToCart = (product) => (dispatch, getState) => {
 
   dispatch(setCart(newCart));
 };
+
+export const increaseCount = (productId) => (dispatch, getState) => {
+  const { cart } = getState().shoppingCart;
+  const newCart = cart.map((item) => {
+    if (item.product.id !== productId) return item;
+    const limit = item.product.stock > 0 ? item.product.stock : Infinity;
+    return item.count < limit ? { ...item, count: item.count + 1 } : item;
+  });
+  dispatch(setCart(newCart));
+};
+
+export const decreaseCount = (productId) => (dispatch, getState) => {
+  const { cart } = getState().shoppingCart;
+  const newCart = cart.map((item) =>
+    item.product.id === productId && item.count > 1 ? { ...item, count: item.count - 1 } : item
+  );
+  dispatch(setCart(newCart));
+};
+
+export const removeFromCart = (productId) => (dispatch, getState) => {
+  const { cart } = getState().shoppingCart;
+  dispatch(setCart(cart.filter((item) => item.product.id !== productId)));
+};
+
+export const toggleChecked = (productId) => (dispatch, getState) => {
+  const { cart } = getState().shoppingCart;
+  const newCart = cart.map((item) =>
+    item.product.id === productId ? { ...item, checked: !item.checked } : item
+  );
+  dispatch(setCart(newCart));
+};
+
+export const toggleAllChecked = (checked) => (dispatch, getState) => {
+  const { cart } = getState().shoppingCart;
+  dispatch(setCart(cart.map((item) => ({ ...item, checked }))));
+};

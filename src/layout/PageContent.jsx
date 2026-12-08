@@ -7,6 +7,7 @@ import TeamPage from "../pages/TeamPage";
 import AboutPage from "../pages/AboutPage";
 import SignUpPage from "../pages/SignUpPage";
 import LoginPage from "../pages/LoginPage";
+import CartPage from "../pages/CartPage";
 
 export default function PageContent() {
   return (
@@ -25,6 +26,9 @@ export default function PageContent() {
       </Route>
       <Route exact path="/shop/:productId">
         <ProductDetailPage />
+      </Route>
+      <Route path="/cart">
+        <CartPage />
       </Route>
       <Route path="/contact">
         <ContactPage />
