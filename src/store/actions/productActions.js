@@ -7,6 +7,9 @@ export const SET_FETCH_STATE = "SET_FETCH_STATE";
 export const SET_LIMIT = "SET_LIMIT";
 export const SET_OFFSET = "SET_OFFSET";
 export const SET_FILTER = "SET_FILTER";
+export const SET_SORT = "SET_SORT";
+
+export const DEFAULT_LIMIT = 25;
 
 export const fetchStates = {
   NOT_FETCHED: "NOT_FETCHED",
@@ -22,6 +25,7 @@ export const setFetchState = (fetchState) => ({ type: SET_FETCH_STATE, payload: 
 export const setLimit = (limit) => ({ type: SET_LIMIT, payload: limit });
 export const setOffset = (offset) => ({ type: SET_OFFSET, payload: offset });
 export const setFilter = (filter) => ({ type: SET_FILTER, payload: filter });
+export const setSort = (sort) => ({ type: SET_SORT, payload: sort });
 
 export const fetchCategoriesIfNeeded = () => (dispatch, getState) => {
   const { categories } = getState().product;
@@ -32,10 +36,14 @@ export const fetchCategoriesIfNeeded = () => (dispatch, getState) => {
 };
 
 export const fetchProducts = (category) => async (dispatch, getState) => {
-  const { limit, offset, filter } = getState().product;
-  const params = { limit, offset };
+  const { limit, offset, filter, sort } = getState().product;
+
+  const params = {};
   if (category) params.category = category;
   if (filter) params.filter = filter;
+  if (sort) params.sort = sort;
+  if (limit !== DEFAULT_LIMIT) params.limit = limit;
+  if (offset > 0) params.offset = offset;
 
   dispatch(setFetchState(fetchStates.FETCHING));
   try {

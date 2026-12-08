@@ -1,21 +1,36 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { ChevronRight, LayoutGrid, List, Loader2 } from "lucide-react";
 import ProductCard from "../components/ProductCard";
 import { categoryPath, genderLabel, topCategories } from "../utils/categoryHelpers";
-import { fetchProducts, fetchStates } from "../store/actions/productActions";
+import { fetchProducts, fetchStates, setFilter, setSort } from "../store/actions/productActions";
 
 const colors = ["bg-[#23A6F0]", "bg-[#23856D]", "bg-[#E77C40]", "bg-[#252B42]"];
+
+const sortOptions = [
+  { value: "price:asc", label: "Price: Low to High" },
+  { value: "price:desc", label: "Price: High to Low" },
+  { value: "rating:asc", label: "Rating: Low to High" },
+  { value: "rating:desc", label: "Rating: High to Low" },
+];
 
 export default function ShopPage() {
   const dispatch = useDispatch();
   const { categoryId } = useParams();
-  const { categories, productList, total, fetchState } = useSelector((state) => state.product);
+  const { categories, productList, total, fetchState, sort, filter } = useSelector((state) => state.product);
+  const [sortValue, setSortValue] = useState(sort);
+  const [filterText, setFilterText] = useState(filter);
 
   useEffect(() => {
     dispatch(fetchProducts(categoryId));
-  }, [dispatch, categoryId]);
+  }, [dispatch, categoryId, sort, filter]);
+
+  const applyFilters = (event) => {
+    event.preventDefault();
+    dispatch(setSort(sortValue));
+    dispatch(setFilter(filterText.trim()));
+  };
 
   const category = categoryId ? categories.find((item) => String(item.id) === categoryId) : null;
   const top = topCategories(categories);
@@ -86,16 +101,31 @@ export default function ShopPage() {
               <List size={16} className="text-[#737373]" />
             </button>
           </div>
-          <div className="flex items-center gap-[15px]">
-            <select className="h-[50px] w-[141px] bg-[#F9F9F9] border border-[#DDDDDD] rounded-[5px] px-[18px] font-montserrat text-sm text-[#737373]">
-              <option>Popularity</option>
-              <option>Price</option>
-              <option>Newest</option>
+          <form onSubmit={applyFilters} className="flex flex-col sm:flex-row items-center gap-[15px]">
+            <input
+              type="text"
+              value={filterText}
+              onChange={(event) => setFilterText(event.target.value)}
+              placeholder="Search products"
+              className="h-[50px] w-[180px] bg-[#F9F9F9] border border-[#DDDDDD] rounded-[5px] px-[18px] font-montserrat text-sm text-[#252B42]"
+            />
+            <select
+              value={sortValue}
+              onChange={(event) => setSortValue(event.target.value)}
+              className="h-[50px] w-[190px] bg-[#F9F9F9] border border-[#DDDDDD] rounded-[5px] px-[18px] font-montserrat text-sm text-[#737373]"
+            >
+              <option value="">Sort by</option>
+              {sortOptions.map((option) => (
+                <option key={option.value} value={option.value}>{option.label}</option>
+              ))}
             </select>
-            <button className="h-[50px] bg-[#23A6F0] text-white rounded-[5px] px-5 font-montserrat font-bold text-sm tracking-[0.2px]">
+            <button
+              type="submit"
+              className="h-[50px] bg-[#23A6F0] text-white rounded-[5px] px-5 font-montserrat font-bold text-sm tracking-[0.2px]"
+            >
               Filter
             </button>
-          </div>
+          </form>
         </div>
       </section>
 
