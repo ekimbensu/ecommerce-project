@@ -30,3 +30,20 @@ export const fetchCategoriesIfNeeded = () => (dispatch, getState) => {
     dispatch(setCategories(res.data));
   });
 };
+
+export const fetchProducts = (category) => async (dispatch, getState) => {
+  const { limit, offset, filter } = getState().product;
+  const params = { limit, offset };
+  if (category) params.category = category;
+  if (filter) params.filter = filter;
+
+  dispatch(setFetchState(fetchStates.FETCHING));
+  try {
+    const res = await api.get("/products", { params });
+    dispatch(setProductList(res.data.products));
+    dispatch(setTotal(res.data.total));
+    dispatch(setFetchState(fetchStates.FETCHED));
+  } catch (error) {
+    dispatch(setFetchState(fetchStates.FAILED));
+  }
+};

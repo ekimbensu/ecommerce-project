@@ -1,35 +1,31 @@
+import { useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
-import { useSelector } from "react-redux";
-import { ChevronRight, LayoutGrid, List } from "lucide-react";
+import { useDispatch, useSelector } from "react-redux";
+import { ChevronRight, LayoutGrid, List, Loader2 } from "lucide-react";
 import ProductCard from "../components/ProductCard";
 import { categoryPath, genderLabel, topCategories } from "../utils/categoryHelpers";
-import products1 from "../assets/bestsellers/products1.jpg";
-import products2 from "../assets/bestsellers/products2.jpg";
-import products3 from "../assets/bestsellers/products3.jpg";
-import products4 from "../assets/bestsellers/products4.jpg";
-import products5 from "../assets/bestsellers/products5.jpg";
-import products6 from "../assets/bestsellers/products6.jpg";
-import products7 from "../assets/bestsellers/products7.jpg";
-import products8 from "../assets/bestsellers/products8.jpg";
+import { fetchProducts, fetchStates } from "../store/actions/productActions";
 
-const images = [products1, products2, products3, products4, products5, products6, products7, products8];
 const colors = ["bg-[#23A6F0]", "bg-[#23856D]", "bg-[#E77C40]", "bg-[#252B42]"];
 
-const products = Array.from({ length: 12 }, (_, index) => ({
-  id: String(index + 1),
-  image: images[index % images.length],
-  title: "Graphic Design",
-  department: "English Department",
-  oldPrice: "$16.48",
-  newPrice: "$6.48",
-  colors,
-}));
-
 export default function ShopPage() {
+  const dispatch = useDispatch();
   const { categoryId } = useParams();
-  const categories = useSelector((state) => state.product.categories);
+  const { categories, productList, total, fetchState } = useSelector((state) => state.product);
+
+  useEffect(() => {
+    dispatch(fetchProducts(categoryId));
+  }, [dispatch, categoryId]);
+
   const category = categoryId ? categories.find((item) => String(item.id) === categoryId) : null;
   const top = topCategories(categories);
+  const isLoading = fetchState === fetchStates.NOT_FETCHED || fetchState === fetchStates.FETCHING;
+  const isFailed = fetchState === fetchStates.FAILED;
+
+  const departmentOf = (product) => {
+    const item = categories.find((entry) => entry.id === product.category_id);
+    return item ? `${genderLabel(item.gender)} ${item.title}` : "Bandage";
+  };
 
   return (
     <main className="flex flex-col">
@@ -67,7 +63,7 @@ export default function ShopPage() {
                   className="relative overflow-hidden h-[223px] md:flex-1 md:max-w-[205px]"
                 >
                   <img src={item.img} alt={item.title} className="w-full h-full object-cover" />
-                  <div className="absolute inset-0 bg-black/20 flex flex-col items-center justify-center gap-[10px] text-white font-montserrat">
+                  <div className="absolute inset-0 bg-black/30 flex flex-col items-center justify-center gap-[10px] text-white font-montserrat">
                     <h5 className="font-bold text-base leading-6 tracking-[0.1px]">{item.title}</h5>
                     <p className="text-sm leading-6 tracking-[0.2px]">{genderLabel(item.gender)} · {item.rating}</p>
                   </div>
@@ -78,7 +74,9 @@ export default function ShopPage() {
 
       <section className="w-full bg-white px-4 md:px-8 py-6">
         <div className="max-w-[1050px] mx-auto flex flex-col md:flex-row items-center md:justify-between gap-6">
-          <p className="font-montserrat font-bold text-sm leading-6 tracking-[0.2px] text-[#737373]">Showing all 12 results</p>
+          <p className="font-montserrat font-bold text-sm leading-6 tracking-[0.2px] text-[#737373]">
+            {isLoading ? "Loading products..." : `Showing ${productList.length} of ${total} results`}
+          </p>
           <div className="flex items-center gap-[15px]">
             <span className="font-montserrat font-bold text-sm leading-6 tracking-[0.2px] text-[#737373]">Views:</span>
             <button className="flex items-center justify-center w-[46px] h-[46px] border border-[#ECECEC] rounded-[5px]">
@@ -103,29 +101,55 @@ export default function ShopPage() {
 
       <section className="w-full bg-white px-4 md:px-8 py-12">
         <div className="max-w-[1049px] mx-auto flex flex-col items-center gap-12">
-          <div className="w-full flex flex-wrap justify-center md:justify-between gap-x-[30px] gap-y-12">
-            {products.map((product) => (
-              <ProductCard
-                key={product.id}
-                id={product.id}
-                image={product.image}
-                title={product.title}
-                department={product.department}
-                oldPrice={product.oldPrice}
-                newPrice={product.newPrice}
-                colors={product.colors}
-                imageClass="h-[300px]"
-              />
-            ))}
-          </div>
+          {isLoading && (
+            <div className="flex items-center justify-center w-full min-h-[400px]">
+              <Loader2 size={56} className="animate-spin text-[#23A6F0]" />
+            </div>
+          )}
 
-          <div className="flex border border-[#BDBDBD] rounded-md overflow-hidden font-montserrat font-bold text-sm leading-6 tracking-[0.2px] divide-x divide-[#E8E8E8]">
-            <button className="px-6 py-6 bg-[#F3F3F3] text-[#BDBDBD]">First</button>
-            <button className="px-5 py-6 text-[#23A6F0]">1</button>
-            <button className="px-5 py-6 bg-[#23A6F0] text-white">2</button>
-            <button className="px-5 py-6 text-[#23A6F0]">3</button>
-            <button className="px-6 py-6 text-[#23A6F0]">Next</button>
-          </div>
+          {isFailed && (
+            <div className="flex flex-col items-center justify-center gap-4 w-full min-h-[400px]">
+              <p className="font-montserrat font-bold text-base text-[#E74040]">Products could not be loaded.</p>
+              <button
+                onClick={() => dispatch(fetchProducts(categoryId))}
+                className="h-[50px] bg-[#23A6F0] text-white rounded-[5px] px-8 font-montserrat font-bold text-sm tracking-[0.2px]"
+              >
+                Try again
+              </button>
+            </div>
+          )}
+
+          {!isLoading && !isFailed && productList.length === 0 && (
+            <p className="font-montserrat font-bold text-base text-[#737373] min-h-[200px]">No products found.</p>
+          )}
+
+          {!isLoading && !isFailed && productList.length > 0 && (
+            <>
+              <div className="w-full grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 justify-items-center gap-x-[30px] gap-y-12">
+                {productList.map((product) => (
+                  <ProductCard
+                    key={product.id}
+                    id={String(product.id)}
+                    image={product.images && product.images[0] ? product.images[0].url : ""}
+                    title={product.name}
+                    department={departmentOf(product)}
+                    oldPrice=""
+                    newPrice={`$${Number(product.price).toFixed(2)}`}
+                    colors={colors}
+                    imageClass="h-[300px]"
+                  />
+                ))}
+              </div>
+
+              <div className="flex border border-[#BDBDBD] rounded-md overflow-hidden font-montserrat font-bold text-sm leading-6 tracking-[0.2px] divide-x divide-[#E8E8E8]">
+                <button className="px-6 py-6 bg-[#F3F3F3] text-[#BDBDBD]">First</button>
+                <button className="px-5 py-6 text-[#23A6F0]">1</button>
+                <button className="px-5 py-6 bg-[#23A6F0] text-white">2</button>
+                <button className="px-5 py-6 text-[#23A6F0]">3</button>
+                <button className="px-6 py-6 text-[#23A6F0]">Next</button>
+              </div>
+            </>
+          )}
         </div>
       </section>
     </main>
