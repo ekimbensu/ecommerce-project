@@ -3,6 +3,7 @@ import { useSelector } from "react-redux";
 import { Link } from "react-router-dom";
 import { User, Search, ShoppingCart, Heart, Menu, X, Phone, Mail, ChevronDown } from "lucide-react";
 import Gravatar from "../components/Gravatar";
+import { categoryPath } from "../utils/categoryHelpers";
 import instagramIcon from "../icons/instagram.svg";
 import facebookIcon from "../icons/facebook.svg";
 import twitterIcon from "../icons/x.svg";
@@ -19,8 +20,15 @@ const menu = [
 
 function Header() {
   const [open, setOpen] = useState(false);
+  const [shopOpen, setShopOpen] = useState(false);
   const user = useSelector((state) => state.client.user);
+  const categories = useSelector((state) => state.product.categories);
   const isLoggedIn = Boolean(user && user.email);
+
+  const columns = [
+    { title: "Kadın", list: categories.filter((category) => category.gender === "k") },
+    { title: "Erkek", list: categories.filter((category) => category.gender === "e") },
+  ];
 
   return (
     <header className="w-full">
@@ -41,18 +49,39 @@ function Header() {
         </div>
       </div>
 
-      <div className="w-full flex items-center justify-between px-4 md:px-8 py-4 bg-white">
+      <div className="relative w-full flex items-center justify-between px-4 md:px-8 py-4 bg-white">
         <Link to="/" className="font-montserrat font-bold text-2xl leading-8 tracking-[0.1px] text-[#252B42]">
           Bandage
         </Link>
 
         <nav className="hidden md:flex items-center gap-6">
           {menu.map((item) => (
-            <div key={item.name} className="flex items-center gap-1">
+            <div key={item.name} className="relative group flex items-center gap-1 py-4 -my-4">
               <Link to={item.to} className="font-montserrat font-bold text-sm text-[#737373]">
                 {item.name}
               </Link>
               {item.name === "Shop" && <ChevronDown size={16} className="text-[#737373]" />}
+
+              {item.name === "Shop" && categories.length > 0 && (
+                <div className="absolute left-0 top-full z-50 hidden group-hover:flex group-focus-within:flex gap-[90px] min-w-[413px] bg-white px-[25px] py-6 shadow-lg">
+                  {columns.map((column) => (
+                    <div key={column.title} className="flex flex-col gap-4">
+                      <h6 className="font-montserrat font-bold text-sm leading-6 tracking-[0.2px] text-[#252B42] pb-3">
+                        {column.title}
+                      </h6>
+                      {column.list.map((category) => (
+                        <Link
+                          key={category.id}
+                          to={categoryPath(category)}
+                          className="font-montserrat font-bold text-sm leading-6 tracking-[0.2px] text-[#737373] hover:text-[#23A6F0]"
+                        >
+                          {category.title}
+                        </Link>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           ))}
         </nav>
@@ -88,16 +117,52 @@ function Header() {
 
       {open && (
         <nav className="md:hidden flex flex-col items-center gap-6 py-8 bg-white">
-          {menu.map((item) => (
-            <Link
-              key={item.name}
-              to={item.to}
-              onClick={() => setOpen(false)}
-              className="font-montserrat font-normal text-[30px] leading-[45px] text-[#737373]"
-            >
-              {item.name}
-            </Link>
-          ))}
+          {menu.map((item) =>
+            item.name === "Shop" ? (
+              <div key={item.name} className="flex flex-col items-center gap-4">
+                <div className="flex items-center gap-2">
+                  <Link
+                    to={item.to}
+                    onClick={() => setOpen(false)}
+                    className="font-montserrat font-normal text-[30px] leading-[45px] text-[#737373]"
+                  >
+                    {item.name}
+                  </Link>
+                  <button onClick={() => setShopOpen(!shopOpen)} className="text-[#737373]">
+                    <ChevronDown size={24} className={shopOpen ? "rotate-180" : ""} />
+                  </button>
+                </div>
+                {shopOpen && (
+                  <div className="flex gap-12">
+                    {columns.map((column) => (
+                      <div key={column.title} className="flex flex-col items-center gap-3">
+                        <h6 className="font-montserrat font-bold text-sm text-[#252B42]">{column.title}</h6>
+                        {column.list.map((category) => (
+                          <Link
+                            key={category.id}
+                            to={categoryPath(category)}
+                            onClick={() => setOpen(false)}
+                            className="font-montserrat font-bold text-sm text-[#737373]"
+                          >
+                            {category.title}
+                          </Link>
+                        ))}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <Link
+                key={item.name}
+                to={item.to}
+                onClick={() => setOpen(false)}
+                className="font-montserrat font-normal text-[30px] leading-[45px] text-[#737373]"
+              >
+                {item.name}
+              </Link>
+            )
+          )}
           {isLoggedIn ? (
             <div className="flex items-center gap-2 text-[#23A6F0]">
               <Gravatar email={user.email} size={32} alt={user.name} className="w-8 h-8 rounded-full" />

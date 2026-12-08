@@ -1,3 +1,5 @@
+import api from "../../api/axiosInstance";
+
 export const SET_CATEGORIES = "SET_CATEGORIES";
 export const SET_PRODUCT_LIST = "SET_PRODUCT_LIST";
 export const SET_TOTAL = "SET_TOTAL";
@@ -20,3 +22,11 @@ export const setFetchState = (fetchState) => ({ type: SET_FETCH_STATE, payload: 
 export const setLimit = (limit) => ({ type: SET_LIMIT, payload: limit });
 export const setOffset = (offset) => ({ type: SET_OFFSET, payload: offset });
 export const setFilter = (filter) => ({ type: SET_FILTER, payload: filter });
+
+export const fetchCategoriesIfNeeded = () => (dispatch, getState) => {
+  const { categories } = getState().product;
+  if (categories.length > 0) return Promise.resolve();
+  return api.get("/categories").then((res) => {
+    dispatch(setCategories(res.data));
+  });
+};

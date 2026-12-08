@@ -6,12 +6,14 @@ import Header from "./layout/Header";
 import PageContent from "./layout/PageContent";
 import Footer from "./layout/Footer";
 import { autoLogin } from "./store/actions/clientActions";
+import { fetchCategoriesIfNeeded } from "./store/actions/productActions";
 
 function App() {
   const dispatch = useDispatch();
 
   useEffect(() => {
     dispatch(autoLogin());
+    dispatch(fetchCategoriesIfNeeded()).catch(() => {});
   }, [dispatch]);
 
   return (
