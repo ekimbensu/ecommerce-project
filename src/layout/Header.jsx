@@ -89,9 +89,18 @@ function Header() {
 
         <div className="flex items-center gap-4 text-[#23A6F0]">
           {isLoggedIn ? (
-            <div className="hidden md:flex items-center gap-2">
+            <div className="hidden md:flex relative group items-center gap-2 py-4 -my-4 cursor-pointer">
               <Gravatar email={user.email} size={32} alt={user.name} className="w-8 h-8 rounded-full" />
               <span className="font-montserrat font-bold text-sm">{user.name}</span>
+              <ChevronDown size={16} />
+              <div className="absolute right-0 top-full z-50 hidden group-hover:flex group-focus-within:flex flex-col min-w-[200px] bg-white shadow-lg py-2">
+                <Link
+                  to="/orders"
+                  className="px-5 py-3 font-montserrat font-bold text-sm text-[#737373] hover:text-[#23A6F0]"
+                >
+                  Previous Orders
+                </Link>
+              </div>
             </div>
           ) : (
             <div className="hidden md:flex items-center gap-1">
@@ -162,9 +171,14 @@ function Header() {
             )
           )}
           {isLoggedIn ? (
-            <div className="flex items-center gap-2 text-[#23A6F0]">
-              <Gravatar email={user.email} size={32} alt={user.name} className="w-8 h-8 rounded-full" />
-              <span className="font-montserrat font-bold text-sm">{user.name}</span>
+            <div className="flex flex-col items-center gap-3 text-[#23A6F0]">
+              <div className="flex items-center gap-2">
+                <Gravatar email={user.email} size={32} alt={user.name} className="w-8 h-8 rounded-full" />
+                <span className="font-montserrat font-bold text-sm">{user.name}</span>
+              </div>
+              <Link to="/orders" onClick={() => setOpen(false)} className="font-montserrat font-bold text-sm text-[#737373]">
+                Previous Orders
+              </Link>
             </div>
           ) : (
             <div className="flex items-center gap-2 font-montserrat font-bold text-sm text-[#23A6F0]">

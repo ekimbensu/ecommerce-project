@@ -9,6 +9,7 @@ import SignUpPage from "../pages/SignUpPage";
 import LoginPage from "../pages/LoginPage";
 import CartPage from "../pages/CartPage";
 import OrderPage from "../pages/OrderPage";
+import OrdersPage from "../pages/OrdersPage";
 import ProtectedRoute from "../components/ProtectedRoute";
 
 export default function PageContent() {
@@ -34,6 +35,9 @@ export default function PageContent() {
       </Route>
       <ProtectedRoute path="/order">
         <OrderPage />
+      </ProtectedRoute>
+      <ProtectedRoute path="/orders">
+        <OrdersPage />
       </ProtectedRoute>
       <Route path="/contact">
         <ContactPage />
