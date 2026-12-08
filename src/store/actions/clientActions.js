@@ -5,12 +5,14 @@ export const SET_ROLES = "SET_ROLES";
 export const SET_THEME = "SET_THEME";
 export const SET_LANGUAGE = "SET_LANGUAGE";
 export const SET_ADDRESS_LIST = "SET_ADDRESS_LIST";
+export const SET_CREDIT_CARDS = "SET_CREDIT_CARDS";
 
 export const setUser = (user) => ({ type: SET_USER, payload: user });
 export const setRoles = (roles) => ({ type: SET_ROLES, payload: roles });
 export const setTheme = (theme) => ({ type: SET_THEME, payload: theme });
 export const setLanguage = (language) => ({ type: SET_LANGUAGE, payload: language });
 export const setAddressList = (addressList) => ({ type: SET_ADDRESS_LIST, payload: addressList });
+export const setCreditCards = (creditCards) => ({ type: SET_CREDIT_CARDS, payload: creditCards });
 
 export const fetchRolesIfNeeded = () => (dispatch, getState) => {
   const { roles } = getState().client;
@@ -67,4 +69,26 @@ export const updateAddress = (data) => async (dispatch) => {
 export const deleteAddress = (addressId) => async (dispatch) => {
   await api.delete(`/user/address/${addressId}`);
   await dispatch(fetchAddressList());
+};
+
+export const fetchCardList = () => async (dispatch) => {
+  const res = await api.get("/user/card");
+  dispatch(setCreditCards(res.data));
+  return res.data;
+};
+
+export const addCard = (data) => async (dispatch) => {
+  const res = await api.post("/user/card", data);
+  await dispatch(fetchCardList());
+  return res.data["0"] || res.data;
+};
+
+export const updateCard = (data) => async (dispatch) => {
+  await api.put("/user/card", data);
+  await dispatch(fetchCardList());
+};
+
+export const deleteCard = (cardId) => async (dispatch) => {
+  await api.delete(`/user/card/${cardId}`);
+  await dispatch(fetchCardList());
 };

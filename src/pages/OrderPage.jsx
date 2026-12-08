@@ -5,6 +5,7 @@ import { useForm } from "react-hook-form";
 import { toast } from "react-toastify";
 import { ChevronRight, Loader2, Plus, Trash2 } from "lucide-react";
 import OrderSummary from "../components/OrderSummary";
+import PaymentStep from "../components/PaymentStep";
 import { addAddress, deleteAddress, fetchAddressList, updateAddress } from "../store/actions/clientActions";
 import { setAddress } from "../store/actions/shoppingCartActions";
 import { cities, findCity } from "../utils/cities";
@@ -206,10 +207,12 @@ export default function OrderPage() {
   const dispatch = useDispatch();
   const addressList = useSelector((state) => state.client.addressList);
   const savedAddress = useSelector((state) => state.shoppingCart.address);
+  const payment = useSelector((state) => state.shoppingCart.payment);
   const cart = useSelector((state) => state.shoppingCart.cart);
   const { selectedCount } = calculateSummary(cart);
 
   const [step, setStep] = useState(1);
+  const [accepted, setAccepted] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [formMode, setFormMode] = useState(null);
@@ -277,6 +280,12 @@ export default function OrderPage() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  const payReady = accepted && Boolean(payment && payment.card && payment.installment);
+
+  const handlePay = () => {
+    toast.info("Order creation will be added in the next task.");
+  };
+
   const continueButton = (
     <button
       type="button"
@@ -284,6 +293,18 @@ export default function OrderPage() {
       className="w-full h-[56px] flex items-center justify-center gap-2 bg-[#23A6F0] text-white rounded-[5px] font-montserrat font-bold text-base tracking-[0.2px]"
     >
       Save and Continue
+      <ChevronRight size={20} />
+    </button>
+  );
+
+  const payButton = (
+    <button
+      type="button"
+      disabled={!payReady}
+      onClick={handlePay}
+      className="w-full h-[56px] flex items-center justify-center gap-2 bg-[#23A6F0] text-white rounded-[5px] font-montserrat font-bold text-base tracking-[0.2px] disabled:bg-[#9CA3AF] disabled:cursor-not-allowed"
+    >
+      Pay
       <ChevronRight size={20} />
     </button>
   );
@@ -327,29 +348,44 @@ export default function OrderPage() {
         <div className="max-w-[1100px] mx-auto flex flex-col lg:flex-row items-start gap-6">
           <div className="w-full lg:flex-1 min-w-0 flex flex-col gap-6">
             <div className="grid grid-cols-1 md:grid-cols-2 bg-white border border-[#ECECEC] rounded-[5px] overflow-hidden">
-              <button
-                type="button"
+              <div
                 onClick={() => setStep(1)}
-                className={`text-left px-6 py-5 border-b-4 ${step === 1 ? "border-[#23A6F0] bg-white" : "border-[#E8E8E8] bg-[#F9F9F9]"}`}
+                className={`cursor-pointer px-6 py-5 border-b-4 ${step === 1 ? "border-[#23A6F0] bg-white" : "border-[#E8E8E8] bg-[#F9F9F9]"}`}
               >
-                <span className={`block font-montserrat font-bold text-xl ${step === 1 ? "text-[#23A6F0]" : "text-[#737373]"}`}>
-                  1 Address Information
-                </span>
-                <span className="block font-montserrat text-sm text-[#737373] truncate">
-                  {savedAddress && savedAddress.shipping ? savedAddress.shipping.title : "Select your delivery address"}
-                </span>
-              </button>
-              <button
-                type="button"
-                disabled={!(savedAddress && savedAddress.shipping)}
-                onClick={() => setStep(2)}
-                className={`text-left px-6 py-5 border-b-4 disabled:cursor-not-allowed ${step === 2 ? "border-[#23A6F0] bg-white" : "border-[#E8E8E8] bg-[#F9F9F9]"}`}
+                <div className="flex items-center justify-between gap-3">
+                  <span className={`font-montserrat font-bold text-xl ${step === 1 ? "text-[#23A6F0]" : "text-[#737373]"}`}>
+                    1 Address Information
+                  </span>
+                  {step === 2 && (
+                    <button type="button" className="font-montserrat text-sm underline text-[#737373]">Change</button>
+                  )}
+                </div>
+                {savedAddress && savedAddress.shipping ? (
+                  <div className="flex flex-col gap-1 font-montserrat text-sm text-[#737373]">
+                    <span className="font-bold text-[#252B42]">{savedAddress.shipping.title}</span>
+                    {step === 2 && (
+                      <span className="line-clamp-2">
+                        {savedAddress.shipping.neighborhood}, {savedAddress.shipping.address} - {savedAddress.shipping.district}/{savedAddress.shipping.city}
+                      </span>
+                    )}
+                  </div>
+                ) : (
+                  <span className="block font-montserrat text-sm text-[#737373]">Select your delivery address</span>
+                )}
+              </div>
+              <div
+                onClick={() => {
+                  if (savedAddress && savedAddress.shipping) setStep(2);
+                }}
+                className={`px-6 py-5 border-b-4 ${savedAddress && savedAddress.shipping ? "cursor-pointer" : "cursor-not-allowed"} ${
+                  step === 2 ? "border-[#23A6F0] bg-white" : "border-[#E8E8E8] bg-[#F9F9F9]"
+                }`}
               >
                 <span className={`block font-montserrat font-bold text-xl ${step === 2 ? "text-[#23A6F0]" : "text-[#737373]"}`}>
                   2 Payment Options
                 </span>
-                <span className="block font-montserrat text-sm text-[#737373]">Pay securely with card</span>
-              </button>
+                <span className="block font-montserrat text-sm text-[#737373]">Pay securely with your bank or credit card</span>
+              </div>
             </div>
 
             {selectedCount === 0 && (
@@ -407,31 +443,29 @@ export default function OrderPage() {
               </div>
             )}
 
-            {step === 2 && (
-              <div className="bg-white border border-[#ECECEC] rounded-[5px] p-6 flex flex-col gap-4">
-                <h4 className="font-montserrat font-bold text-xl text-[#252B42]">Payment Options</h4>
-                <p className="font-montserrat text-sm text-[#737373]">Payment options will be added in the next step.</p>
-                {savedAddress && savedAddress.shipping && (
-                  <div className="flex flex-col gap-1 font-montserrat text-sm text-[#252B42]">
-                    <p><span className="font-bold">Delivery:</span> {savedAddress.shipping.title}, {savedAddress.shipping.district} / {savedAddress.shipping.city}</p>
-                    <p><span className="font-bold">Invoice:</span> {savedAddress.receipt.title}, {savedAddress.receipt.district} / {savedAddress.receipt.city}</p>
-                  </div>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setStep(1)}
-                  className="w-fit h-[46px] px-8 border border-[#23A6F0] text-[#23A6F0] rounded-[5px] font-montserrat font-bold text-sm tracking-[0.2px]"
-                >
-                  Back to Address
-                </button>
-              </div>
-            )}
+            {step === 2 && <PaymentStep />}
           </div>
 
           <aside className="w-full lg:w-[320px] shrink-0 flex flex-col gap-4 lg:sticky lg:top-6">
             {step === 1 && continueButton}
+            {step === 2 && payButton}
+            {step === 2 && (
+              <label className="flex items-start gap-3 bg-white border border-[#ECECEC] rounded-[5px] p-4 cursor-pointer font-montserrat text-xs leading-5 text-[#737373]">
+                <input
+                  type="checkbox"
+                  checked={accepted}
+                  onChange={(event) => setAccepted(event.target.checked)}
+                  className="w-5 h-5 mt-0.5 shrink-0 accent-[#23A6F0]"
+                />
+                <span>
+                  I have read and accept the <span className="underline text-[#252B42]">Preliminary Information Conditions</span> and{" "}
+                  <span className="underline text-[#252B42]">Distance Sales Agreement</span>.
+                </span>
+              </label>
+            )}
             <OrderSummary />
             {step === 1 && continueButton}
+            {step === 2 && payButton}
           </aside>
         </div>
       </section>
